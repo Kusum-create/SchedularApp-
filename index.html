@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6558e8" />
+  <title>AI Scheduler & Task Manager</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <!-- React is used only for dynamic task/history rendering. No build step is required. -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">✓</span><span>FocusFlow</span></a>
+      <div class="top-actions">
+        <span id="user-label" class="muted small"></span>
+        <button id="theme-toggle" class="icon-button" title="Toggle theme" aria-label="Toggle theme">☾</button>
+        <button id="logout-btn" class="button button-ghost hidden">Log out</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="auth-view" class="auth-layout">
+        <div class="auth-copy">
+          <div class="hero-pill"><span class="pulse-dot"></span> YOUR PERSONAL PRODUCTIVITY SPACE</div>
+          <p class="eyebrow">PLAN SMARTER · DO MORE</p>
+          <h1>Make room for<br><span class="gradient-text">your best work.</span></h1>
+          <p class="hero-description">Bring your tasks, routines and goals together. Let a little structure make your day feel lighter.</p>
+          <div class="auth-visual">
+            <img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=85" alt="Bright, calm workspace with a desk and natural light" />
+            <div class="image-caption"><span class="caption-icon">✦</span><span><strong>A clearer day starts here</strong><small>Plan with intention. Finish with confidence.</small></span></div>
+          </div>
+          <div class="hero-perks"><span>✓ Simple planning</span><span>✓ Smart suggestions</span><span>✓ Daily progress</span></div>
+        </div>
+        <div class="panel auth-panel">
+          <div class="auth-tabs">
+            <button class="auth-tab active" data-auth-mode="login">Log in</button>
+            <button class="auth-tab" data-auth-mode="signup">Create account</button>
+          </div>
+          <div class="auth-heading"><h2 id="auth-title">Welcome back</h2><p id="auth-subtitle" class="muted small">Log in to continue your day.</p></div>
+          <form id="auth-form">
+            <label id="name-field" class="hidden">Your name<input id="auth-name" type="text" autocomplete="name" maxlength="60" placeholder="Your name"></label>
+            <label>Email address<input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+            <label>Password<div class="password-wrap"><input id="auth-password" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"><button type="button" class="password-toggle" id="password-toggle" aria-label="Show password">Show</button></div></label>
+            <label id="confirm-field" class="hidden">Confirm password<input id="auth-confirm" type="password" autocomplete="new-password" minlength="6" placeholder="Enter password again"></label>
+            <button id="auth-submit" class="button button-primary full-width" type="submit">Log in</button>
+          </form>
+          <button type="button" id="forgot-password" class="forgot-link">Forgot password?</button>
+          <div class="or-divider"><span>or</span></div>
+          <button id="google-btn" class="button button-outline full-width">Continue with Google</button>
+          <p id="auth-error" class="error-text" role="alert"></p>
+          <p class="tiny muted">Your tasks are private to your account.</p>
+        </div>
+      </section>
+
+      <section id="workspace" class="hidden">
+        <div class="welcome-row">
+          <div><p class="eyebrow" id="today-label">YOUR WORKSPACE</p><h1 id="greeting">Today's plan</h1><p class="muted">Small steps, consistent progress.</p></div>
+          <div class="date-chip" id="date-chip"></div>
+        </div>
+        <nav class="nav-tabs" aria-label="Main navigation">
+          <button class="nav-tab active" data-page="today">Today</button>
+          <button class="nav-tab" data-page="schedule">Schedule</button>
+          <button class="nav-tab" data-page="assistant">AI assistant</button>
+          <button class="nav-tab" data-page="history">History & stats</button>
+          <button class="nav-tab" data-page="settings">Settings</button>
+        </nav>
+
+        <section id="page-today" class="page">
+          <div class="stats-grid" id="today-stats">
+            <article class="stat-card"><span class="stat-label">Total tasks</span><strong id="stat-total">0</strong><span class="stat-note">On your plan</span></article>
+            <article class="stat-card"><span class="stat-label">Completed</span><strong id="stat-done">0</strong><span class="stat-note">Nice work</span></article>
+            <article class="stat-card"><span class="stat-label">Remaining</span><strong id="stat-remaining">0</strong><span class="stat-note">Keep going</span></article>
+            <article class="stat-card"><span class="stat-label">Completion</span><strong id="stat-percent">0%</strong><span class="stat-note">Today's progress</span></article>
+          </div>
+          <div class="content-grid">
+            <div class="panel">
+              <div class="section-heading"><div><p class="eyebrow">YOUR CHECKLIST</p><h2>Today's tasks</h2></div><button id="add-task-shortcut" class="button button-primary">+ Add task</button></div>
+              <div id="task-list-root"><p class="muted">Loading tasks…</p></div>
+            </div>
+            <aside class="panel side-panel">
+              <p class="eyebrow">DAILY FOCUS</p><h2>Stay consistent</h2>
+              <div class="focus-image"><img src="https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=700&q=80" alt="Minimal bright desk setup" /></div>
+              <div class="progress-ring" id="progress-ring"><div><strong id="ring-percent">0%</strong><span>complete</span></div></div>
+              <p class="muted small">Mark tasks as done as you complete them. Unfinished tasks are marked missed after their scheduled end time.</p>
+              <div class="streak-box"><span>🔥</span><div><strong id="streak-value">0 days</strong><span class="muted tiny">Current streak</span></div></div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="page-schedule" class="page hidden">
+          <div class="panel">
+            <div class="section-heading"><div><p class="eyebrow">PLAN AHEAD</p><h2>Calendar & schedule</h2></div><input id="schedule-date" type="date" class="date-input"></div>
+            <div id="schedule-list-root"></div>
+          </div>
+        </section>
+
+        <section id="page-assistant" class="page hidden">
+          <div class="panel assistant-panel">
+            <p class="eyebrow">PLAN WITH AI</p><h2>Turn your thoughts into a plan</h2>
+            <p class="muted">Describe what you need to do. The assistant will suggest tasks and times that avoid existing commitments.</p>
+            <textarea id="ai-prompt" rows="4" placeholder="I have gym, study 3 hours, and a meeting at 4pm tomorrow…"></textarea>
+            <div class="form-actions"><button id="ai-generate" class="button button-primary">Generate suggestions</button><span id="ai-status" class="muted small"></span></div>
+            <div id="ai-results"></div>
+          </div>
+        </section>
+
+        <section id="page-history" class="page hidden">
+          <div class="content-grid history-grid">
+            <div class="panel"><p class="eyebrow">YOUR CONSISTENCY</p><h2>Daily history</h2><div id="history-root"></div></div>
+            <div class="panel"><p class="eyebrow">THIS WEEK</p><h2>Weekly summary</h2><div id="weekly-chart" class="weekly-chart"></div><p class="muted tiny">Completion percentage by day.</p></div>
+          </div>
+        </section>
+
+        <section id="page-settings" class="page hidden">
+          <div class="panel settings-panel">
+            <p class="eyebrow">PREFERENCES</p><h2>Settings</h2>
+            <label class="setting-row"><span><strong>Browser notifications</strong><small class="muted">Remind me while the app is open.</small></span><button id="notification-enable" class="button button-outline">Enable notifications</button></label>
+            <label class="setting-row"><span><strong>Reminder before task</strong><small class="muted">Show an extra reminder five minutes early.</small></span><input id="five-minute-toggle" type="checkbox"></label>
+            <label class="setting-row"><span><strong>Timezone</strong><small class="muted">Used for scheduling and daily records.</small></span><span id="timezone-label" class="muted small"></span></label>
+            <div class="setting-row"><span><strong>Gemini API key (free AI)</strong><small class="muted">Get a free key at aistudio.google.com. Stored only in this browser.</small></span><input id="gemini-key" type="password" placeholder="Paste API key" autocomplete="off"></div>
+            <div class="setting-row"><span><strong>Gemini model</strong><small class="muted">Change only if you see a "model not found" error.</small></span><input id="gemini-model" type="text" placeholder="gemini-flash-latest" autocomplete="off"></div>
+            <div class="setting-row"><span></span><button id="gemini-save" class="button button-primary">Save AI settings</button></div>
+            <p id="settings-status" class="muted small"></p>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="task-dialog" class="task-dialog">
+    <form id="task-form" method="dialog">
+      <div class="section-heading"><div><p class="eyebrow">TASK DETAILS</p><h2 id="task-dialog-title">Add a task</h2></div><button type="button" id="close-task-dialog" class="icon-button">×</button></div>
+      <input id="task-id" type="hidden">
+      <label>Title<input id="task-title" required maxlength="100" placeholder="e.g. Study anatomy"></label>
+      <label>Description<textarea id="task-description" rows="2" placeholder="Optional details"></textarea></label>
+      <div class="form-two">
+        <label>Date<input id="task-date" type="date" required></label>
+        <label>Start time<input id="task-time" type="time" required></label>
+      </div>
+      <div class="form-two">
+        <label>Duration (minutes)<input id="task-duration" type="number" min="5" max="1440" value="60" required></label>
+        <label>Priority<select id="task-priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></label>
+      </div>
+      <div class="form-two">
+        <label>Category<input id="task-category" maxlength="40" placeholder="Study, Work, Health…"></label>
+        <label>Repeat<select id="task-repeat"><option value="none">None</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
+      </div>
+      <p id="task-form-error" class="error-text"></p>
+      <div class="form-actions"><button type="button" id="cancel-task" class="button button-ghost">Cancel</button><button type="submit" id="save-task" class="button button-primary">Save task</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
